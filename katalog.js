@@ -10,6 +10,14 @@
 
 const APLIKASI = [
   {
+    nama: "Monitoring Revitalisasi Lab",
+    kategori: "Sekolah",
+    jenis: "Apps Script",
+    deskripsi: "Pemantauan dana dan progres revitalisasi ruang laboratorium: RAB dan RPD, dana masuk, material, upah tukang, pengeluaran pajak dan umum yang jenisnya diisi sendiri oleh bendahara, Kurva S, BKU, Buku Bank, Kas Tunai, foto, dan laporan. Kode tersimpan di repo privat kode-apps-script.",
+    tanggal: "2026-11-30",
+    status: "kode"
+  },
+  {
     nama: "Kunjungan Rumah & Konferensi Kasus",
     kategori: "Bimbingan Konseling",
     jenis: "HTML",
@@ -469,13 +477,6 @@ const APLIKASI = [
     kategori: "Pembelajaran",
     jenis: "Apps Script",
     deskripsi: "Simulasi Tes Kemampuan Akademik berbasis komputer, dengan menu admin untuk input soal oleh guru.",
-    status: "segera"
-  },
-  {
-    nama: "Monitoring Revitalisasi Lab",
-    kategori: "Sekolah",
-    jenis: "Apps Script",
-    deskripsi: "Pemantauan dana, material, upah, progres, dan foto revitalisasi ruang laboratorium.",
     status: "segera"
   },
   {
