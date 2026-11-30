@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Notulen Suara</title>
+<style>
+:root{--g:#0f766e;--g2:#14b8a6;--bg:#f1f5f4;--card:#fff;--tx:#0f172a;--mut:#64748b;--red:#dc2626;--bd:#e2e8f0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:78px}
+header{background:linear-gradient(135deg,var(--g),#115e59);color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-top));position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:19px}header small{opacity:.85}
+main{padding:12px;max-width:760px;margin:auto}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{margin:0 0 10px;font-size:15px;color:var(--g)}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input,textarea,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;font:inherit;background:#fff}
+textarea{min-height:120px;resize:vertical}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.modes{display:flex;gap:8px;margin-top:6px}
+.mode{flex:1;border:2px solid var(--bd);border-radius:12px;padding:10px;font-size:13px;background:#fff;text-align:left}
+.mode.on{border-color:var(--g);background:#ecfdf5}
+.mode b{display:block;margin-bottom:2px}
+.rec{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0}
+#timer{font-size:34px;font-variant-numeric:tabular-nums;font-weight:600}
+#micBtn{width:92px;height:92px;border-radius:50%;border:0;background:var(--g);color:#fff;font-size:38px;box-shadow:0 4px 14px rgba(15,118,110,.4)}
+#micBtn.live{background:var(--red);animation:p 1.4s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(220,38,38,.5)}100%{box-shadow:0 0 0 22px rgba(220,38,38,0)}}
+.btn{border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:600;background:var(--g);color:#fff}
+.btn.sec{background:#e2e8f0;color:var(--tx)}.btn.red{background:var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.btns .btn{flex:1;min-width:120px}
+#live{min-height:90px;max-height:260px;overflow:auto;background:#f8fafc;border:1px dashed var(--bd);border-radius:10px;padding:10px;font-size:14px;white-space:pre-wrap}
+#live i{color:var(--mut)}
+.status{font-size:13px;color:var(--mut);text-align:center}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;padding:10px 4px;font-size:12px;color:var(--mut)}
+nav button.on{color:var(--g);font-weight:700}
+nav button span{display:block;font-size:20px}
+.tab{display:none}.tab.on{display:block}
+.hasil h3{margin:14px 0 4px;font-size:14px;color:var(--g);border-bottom:1px solid var(--bd);padding-bottom:3px}
+.hasil p,.hasil li{font-size:14px;line-height:1.5}
+.hasil table{width:100%;border-collapse:collapse;font-size:13px}
+.hasil td,.hasil th{border:1px solid var(--bd);padding:6px;text-align:left;vertical-align:top}
+.hasil th{background:#ecfdf5}
+.item{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.item b{display:block}.item small{color:var(--mut)}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:10px}
+.warn{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#92400e;margin-top:8px}
+@media print{header,nav,.noprint{display:none!important}body{background:#fff;padding:0}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header><h1>🎙️ Notulen Suara</h1><small>Rekam rapat → notulen otomatis</small></header>
+<main>
+
+<!-- TAB REKAM -->
+<section id="t-rekam" class="tab on">
+  <div class="card">
+    <h2>1. Data Rapat</h2>
+    <label>Judul / Acara Rapat</label><input id="judul" placeholder="Contoh: Rapat Koordinasi MKKS">
+    <div class="row"><div><label>Tanggal</label><input id="tgl" type="date"></div><div><label>Waktu</label><input id="waktu" type="time"></div></div>
+    <label>Tempat</label><input id="tempat" placeholder="Ruang rapat / daring">
+    <label>Pimpinan Rapat</label><input id="pimpinan">
+    <label>Peserta (pisahkan koma)</label><textarea id="peserta" style="min-height:60px" placeholder="Nama-nama peserta"></textarea>
+    <label>Notulis</label><input id="notulis">
+  </div>
+
+  <div class="card noprint">
+    <h2>2. Cara Merekam</h2>
+    <div class="modes">
+      <button class="mode on" id="m1" onclick="setMode(1)"><b>📝 Teks langsung</b>Tulisan muncul saat bicara. Gratis, tanpa kunci.</button>
+      <button class="mode" id="m2" onclick="setMode(2)"><b>🎧 Rekam audio + AI</b>Lebih akurat untuk rapat panjang. Perlu kunci Gemini.</button>
+    </div>
+    <div class="rec">
+      <div id="timer">00:00</div>
+      <button id="micBtn" onclick="toggleRec()" aria-label="Rekam">🎙️</button>
+      <div class="status" id="status">Ketuk mikrofon untuk mulai</div>
+    </div>
+    <div class="btns">
+      <button class="btn sec" id="pauseBtn" onclick="pauseRec()" disabled>⏸ Jeda</button>
+      <label class="btn sec" style="margin:0;text-align:center">📂 Unggah audio<input type="file" accept="audio/*,video/mp4" hidden onchange="loadFile(this)"></label>
+    </div>
+    <label style="margin-top:12px">Transkrip (bisa diedit)</label>
+    <div id="live"><i>Transkrip akan tampil di sini…</i></div>
+    <textarea id="trans" style="display:none;margin-top:8px" placeholder="Atau ketik / tempel catatan rapat di sini"></textarea>
+    <div class="btns"><button class="btn sec" onclick="toggleEdit()">✏️ Edit / tempel teks</button><button class="btn sec" onclick="clearAll()">🗑 Kosongkan</button></div>
+  </div>
+
+  <div class="card noprint">
+    <h2>3. Buat Notulen</h2>
+    <button class="btn" style="width:100%" onclick="buat()">✨ Buat Notulen Sekarang</button>
+    <div class="status" id="st2" style="margin-top:8px"></div>
+    <div class="warn">Tanpa kunci Gemini, aplikasi membuat notulen format baku dari transkrip. Dengan kunci, AI menyusun ringkasan, keputusan, dan tindak lanjut. Atur kunci di tab ⚙️.</div>
+  </div>
+</section>
+
+<!-- TAB HASIL -->
+<section id="t-hasil" class="tab">
+  <div class="card hasil" id="hasil"><p style="color:var(--mut)">Belum ada notulen. Rekam rapat lalu ketuk “Buat Notulen”.</p></div>
+  <div class="btns noprint">
+    <button class="btn" onclick="unduhDoc()">📄 Unduh Word</button>
+    <button class="btn sec" onclick="window.print()">🖨 Cetak / PDF</button>
+    <button class="btn sec" onclick="bagikan()">📤 Bagikan</button>
+    <button class="btn sec" onclick="salin()">📋 Salin teks</button>
+    <button class="btn sec" id="audBtn" onclick="unduhAudio()" style="display:none">🎵 Unduh audio</button>
+  </div>
+</section>
+
+<!-- TAB RIWAYAT -->
+<section id="t-riwayat" class="tab"><div id="riwayat"></div></section>
+
+<!-- TAB PENGATURAN -->
+<section id="t-set" class="tab">
+  <div class="card">
+    <h2>Kunci API Gemini (opsional)</h2>
+    <label>API Key</label><input id="key" type="password" placeholder="AIza…">
+    <label>Model</label>
+    <select id="model"><option value="gemini-2.5-flash">gemini-2.5-flash (disarankan)</option><option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (hemat)</option><option value="gemini-2.5-pro">gemini-2.5-pro (paling teliti)</option></select>
+    <label>Bahasa pengenalan suara</label>
+    <select id="lang"><option value="id-ID">Indonesia</option><option value="jv-ID">Jawa</option><option value="en-US">English (US)</option></select>
+    <div class="btns"><button class="btn" onclick="simpanSet()">Simpan</button></div>
+    <div class="warn">Kunci disimpan hanya di perangkat ini. Dapatkan gratis di Google AI Studio (aistudio.google.com). Jangan membagikan kunci kepada orang lain.</div>
+  </div>
+</section>
+
+<footer>Dikembangkan oleh Edy Thomas</footer>
+</main>
+
+<nav>
+  <button class="on" onclick="tab('rekam',this)"><span>🎙️</span>Rekam</button>
+  <button onclick="tab('hasil',this)"><span>📋</span>Notulen</button>
+  <button onclick="tab('riwayat',this)"><span>🗂</span>Riwayat</button>
+  <button onclick="tab('set',this)"><span>⚙️</span>Atur</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+let mode=1,recording=false,paused=false,secs=0,tick=null,wake=null;
+let finalText='',recog=null,mr=null,chunks=[],audioBlob=null,lastNotulen=null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+/* ---------- util ---------- */
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fmt(s){const m=String(Math.floor(s/60)).padStart(2,'0'),d=String(s%60).padStart(2,'0');return m+':'+d}
+function tab(n,btn){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));$('t-'+n).classList.add('on');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+  if(n==='riwayat')renderRiwayat();window.scrollTo(0,0)}
+function setMode(m){mode=m;$('m1').classList.toggle('on',m===1);$('m2').classList.toggle('on',m===2);
+  if(m===1&&!SR)$('status').textContent='Peramban ini tidak mendukung teks langsung. Gunakan Chrome atau mode audio + AI.'}
+function getTrans(){return $('trans').style.display==='none'?finalText:$('trans').value}
+function showLive(interim=''){ $('live').innerHTML=(esc(finalText)||'')+(interim?'<i> '+esc(interim)+'</i>':'')||'<i>Transkrip akan tampil di sini…</i>';$('live').scrollTop=1e9}
+function toggleEdit(){const t=$('trans');if(t.style.display==='none'){t.value=finalText;t.style.display='block';$('live').style.display='none'}else{finalText=t.value;t.style.display='none';$('live').style.display='block';showLive()}}
+function clearAll(){if(recording)return;if(!confirm('Kosongkan transkrip dan audio?'))return;finalText='';$('trans').value='';audioBlob=null;secs=0;$('timer').textContent='00:00';showLive()}
+
+/* ---------- pengaturan ---------- */
+function loadSet(){$('key').value=localStorage.getItem('ns_key')||'';$('model').value=localStorage.getItem('ns_model')||'gemini-2.5-flash';$('lang').value=localStorage.getItem('ns_lang')||'id-ID';
+  $('tgl').value=new Date().toISOString().slice(0,10);const n=new Date();$('waktu').value=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  $('notulis').value=localStorage.getItem('ns_notulis')||'';$('pimpinan').value=localStorage.getItem('ns_pimpinan')||'';$('tempat').value=localStorage.getItem('ns_tempat')||''}
+function simpanSet(){localStorage.setItem('ns_key',$('key').value.trim());localStorage.setItem('ns_model',$('model').value);localStorage.setItem('ns_lang',$('lang').value);alert('Pengaturan tersimpan.')}
+
+/* ---------- rekam ---------- */
+async function lockScreen(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+function unlockScreen(){try{wake&&wake.release()}catch(e){}wake=null}
+function startTimer(){tick=setInterval(()=>{if(!paused){secs++;$('timer').textContent=fmt(secs)}},1000)}
+
+async function toggleRec(){recording?stopRec():startRec()}
+async function startRec(){
+  audioBlob=null;chunks=[];
+  if(mode===1){
+    if(!SR){alert('Teks langsung hanya jalan di Chrome Android. Pilih mode “Rekam audio + AI”.');return}
+    recog=new SR();recog.lang=$('lang').value;recog.continuous=false;recog.interimResults=true;
+    recog.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];
+      if(r.isFinal){finalText+=(finalText&&!/\s$/.test(finalText)?' ':'')+r[0].transcript.trim()+'. '}else interim+=r[0].transcript}
+      showLive(interim)};
+    recog.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){$('status').textContent='Izin mikrofon ditolak. Aktifkan di pengaturan perangkat.';stopRec()}};
+    recog.onend=()=>{if(recording&&!paused){setTimeout(()=>{try{recog.start()}catch(e){}},150)}};
+    try{recog.start()}catch(e){alert('Gagal memulai: '+e.message);return}
+  }else{
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+      mr=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});
+      mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());audioBlob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});
+        $('live').innerHTML='<i>Audio tersimpan ('+(audioBlob.size/1048576).toFixed(1)+' MB, '+fmt(secs)+'). Ketuk “Buat Notulen” untuk diubah menjadi teks dan notulen.</i>';$('audBtn').style.display='inline-block'};
+      mr.start(5000);
+      $('live').innerHTML='<i>Sedang merekam audio… transkrip dibuat setelah rekaman selesai.</i>';
+    }catch(e){alert('Mikrofon tidak bisa diakses: '+e.message);return}
+  }
+  recording=true;paused=false;secs=0;$('timer').textContent='00:00';startTimer();lockScreen();
+  $('micBtn').classList.add('live');$('micBtn').textContent='⏹';$('pauseBtn').disabled=false;$('status').textContent='Merekam… ketuk ⏹ untuk selesai'
+}
+function pauseRec(){
+  if(!recording)return;paused=!paused;$('pauseBtn').textContent=paused?'▶ Lanjut':'⏸ Jeda';
+  if(mode===1){if(paused){try{recog.stop()}catch(e){}}else{try{recog.start()}catch(e){}}}
+  else if(mr){paused?mr.pause():mr.resume()}
+  $('status').textContent=paused?'Dijeda':'Merekam… ketuk ⏹ untuk selesai'
+}
+function stopRec(){
+  recording=false;paused=false;clearInterval(tick);unlockScreen();
+  if(recog){try{recog.stop()}catch(e){}}
+  if(mr&&mr.state!=='inactive'){mr.stop()}
+  $('micBtn').classList.remove('live');$('micBtn').textContent='🎙️';$('pauseBtn').disabled=true;$('pauseBtn').textContent='⏸ Jeda';
+  $('status').textContent='Rekaman selesai ('+fmt(secs)+'). Ketuk “Buat Notulen”.';
+  if(mode===1){$('trans').value=finalText}
+}
+function loadFile(inp){const f=inp.files[0];if(!f)return;audioBlob=f;setMode(2);
+  $('live').innerHTML='<i>File dimuat: '+esc(f.name)+' ('+(f.size/1048576).toFixed(1)+' MB). Ketuk “Buat Notulen”.</i>';$('audBtn').style.display='inline-block'}
+function unduhAudio(){if(!audioBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(audioBlob);
+  const ext=(audioBlob.type||'').includes('mp4')?'m4a':(audioBlob.type||'').includes('mpeg')?'mp3':'webm';
+  a.download=slug($('judul').value||'rapat')+'.'+ext;a.click()}
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'notulen';
+
+/* ---------- Gemini ---------- */
+function b64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)})}
+async function gemini(parts){
+  const key=localStorage.getItem('ns_key');if(!key)throw new Error('NOKEY');
+  const model=localStorage.getItem('ns_model')||'gemini-2.5-flash';
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',
+    headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:.2}})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
+  const t=j.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'';
+  return JSON.parse(t.replace(/^```json|```$/g,''))
+}
+function meta(){return{judul:$('judul').value.trim()||'Rapat',tanggal:$('tgl').value,waktu:$('waktu').value,tempat:$('tempat').value.trim(),pimpinan:$('pimpinan').value.trim(),
+  peserta:$('peserta').value.trim(),notulis:$('notulis').value.trim()}}
+const SKEMA='Balas HANYA JSON dengan bentuk: {"transkrip":"teks lengkap percakapan (isi jika input berupa audio, jika tidak kosongkan)","ringkasan":"2-4 kalimat","agenda":["..."],"pembahasan":[{"topik":"...","uraian":"..."}],"keputusan":["..."],"tindak_lanjut":[{"tugas":"...","penanggung_jawab":"...","tenggat":"..."}],"catatan":"..."}. Gunakan bahasa Indonesia baku. Jangan mengarang hal yang tidak disebutkan; jika penanggung jawab atau tenggat tidak disebut, isi "-".';
+
+async function buat(){
+  if(recording){alert('Hentikan rekaman terlebih dahulu.');return}
+  const m=meta();let teks=getTrans().trim();const key=localStorage.getItem('ns_key');
+  if(!teks&&!audioBlob){alert('Belum ada rekaman atau teks.');return}
+  $('st2').textContent='⏳ Memproses…';let data;
+  try{
+    if(key){
+      const intro='Anda notulis rapat profesional. Data rapat: '+JSON.stringify(m)+'. '+SKEMA;
+      if(audioBlob&&!teks){
+        if(audioBlob.size>19*1048576)throw new Error('Audio lebih dari 19 MB. Potong rekaman atau gunakan mode teks langsung.');
+        data=await gemini([{text:intro+' Input: rekaman audio rapat. Transkripkan lalu susun notulen.'},{inline_data:{mime_type:(audioBlob.type||'audio/webm').split(';')[0],data:await b64(audioBlob)}}]);
+      }else data=await gemini([{text:intro+'\n\nTRANSKRIP:\n'+teks}]);
+    }else{
+      if(!teks)throw new Error('Mode audio membutuhkan kunci Gemini (tab ⚙️ Atur).');
+      data=lokal(teks);
+    }
+  }catch(e){$('st2').textContent='❌ '+(e.message==='NOKEY'?'Kunci belum diisi':e.message);if(!teks){return}
+    data=lokal(teks);$('st2').textContent+=' — dibuat dengan format dasar tanpa AI.'}
+  if(data.transkrip&&!teks){finalText=data.transkrip;$('trans').value=data.transkrip}
+  lastNotulen={meta:m,data,durasi:secs,dibuat:Date.now(),transkrip:teks||data.transkrip||''};
+  render(lastNotulen);simpanRiwayat(lastNotulen);
+  if($('st2').textContent.startsWith('⏳'))$('st2').textContent='✅ Notulen siap';
+  tab('hasil',document.querySelectorAll('nav button')[1]);
+}
+/* tanpa AI: format baku dari transkrip */
+function lokal(t){
+  const kal=t.split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
+  const cari=re=>kal.filter(s=>re.test(s));
+  const kep=cari(/\b(diputuskan|disepakati|ditetapkan|sepakat|keputusan)\b/i);
+  const tl=cari(/\b(tindak lanjut|segera|paling lambat|ditugaskan|harap|mohon|bertanggung jawab|akan dilaksanakan|tolong)\b/i).map(s=>({tugas:s,penanggung_jawab:'-',tenggat:'-'}));
+  return{transkrip:'',ringkasan:kal.slice(0,3).join(' '),agenda:[],pembahasan:[{topik:'Isi pembahasan',uraian:t}],keputusan:kep,tindak_lanjut:tl,catatan:'Dibuat otomatis tanpa AI. Kalimat keputusan dan tindak lanjut dideteksi dari kata kunci; periksa kembali.'}
+}
+
+/* ---------- tampilan notulen ---------- */
+function tglIndo(s){if(!s)return'-';const d=new Date(s+'T00:00:00');return d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function html(n){const{meta:m,data:d}=n;const li=a=>a&&a.length?'<ol>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'<p>-</p>';
+  return '<h2 style="text-align:center;margin:0 0 2px">NOTULEN RAPAT</h2><p style="text-align:center;margin:0 0 10px"><b>'+esc(m.judul)+'</b></p>'+
+  '<table><tr><td width="30%">Hari/Tanggal</td><td>'+esc(tglIndo(m.tanggal))+'</td></tr><tr><td>Waktu</td><td>'+esc(m.waktu||'-')+' WIB'+(n.durasi?' (durasi rekaman '+fmt(n.durasi)+')':'')+'</td></tr><tr><td>Tempat</td><td>'+esc(m.tempat||'-')+'</td></tr><tr><td>Pimpinan Rapat</td><td>'+esc(m.pimpinan||'-')+'</td></tr><tr><td>Peserta</td><td>'+esc(m.peserta||'-')+'</td></tr></table>'+
+  '<h3>Ringkasan</h3><p>'+esc(d.ringkasan||'-')+'</p>'+
+  (d.agenda&&d.agenda.length?'<h3>Agenda</h3>'+li(d.agenda):'')+
+  '<h3>Pembahasan</h3>'+((d.pembahasan||[]).map((p,i)=>'<p><b>'+(i+1)+'. '+esc(p.topik)+'</b><br>'+esc(p.uraian)+'</p>').join('')||'<p>-</p>')+
+  '<h3>Keputusan</h3>'+li(d.keputusan)+
+  '<h3>Tindak Lanjut</h3>'+((d.tindak_lanjut||[]).length?'<table><tr><th>No</th><th>Tugas</th><th>Penanggung Jawab</th><th>Tenggat</th></tr>'+d.tindak_lanjut.map((t,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(t.tugas)+'</td><td>'+esc(t.penanggung_jawab)+'</td><td>'+esc(t.tenggat)+'</td></tr>').join('')+'</table>':'<p>-</p>')+
+  (d.catatan?'<h3>Catatan</h3><p>'+esc(d.catatan)+'</p>':'')+
+  '<table style="margin-top:22px;border:0"><tr><td style="border:0;width:50%;text-align:center">Pimpinan Rapat<br><br><br><br>'+esc(m.pimpinan||'(.....................)')+'</td><td style="border:0;text-align:center">Notulis<br><br><br><br>'+esc(m.notulis||'(.....................)')+'</td></tr></table>'}
+function render(n){$('hasil').innerHTML=html(n);$('audBtn').style.display=audioBlob?'inline-block':'none'}
+function teksPolos(n){const{meta:m,data:d}=n;let s='*NOTULEN RAPAT*\n'+m.judul+'\n'+tglIndo(m.tanggal)+', '+(m.waktu||'-')+' WIB\nTempat: '+(m.tempat||'-')+'\nPimpinan: '+(m.pimpinan||'-')+'\n\n*Ringkasan*\n'+(d.ringkasan||'-')+'\n';
+  if((d.pembahasan||[]).length)s+='\n*Pembahasan*\n'+d.pembahasan.map((p,i)=>(i+1)+'. '+p.topik+': '+p.uraian).join('\n')+'\n';
+  s+='\n*Keputusan*\n'+((d.keputusan||[]).map((k,i)=>(i+1)+'. '+k).join('\n')||'-')+'\n';
+  s+='\n*Tindak Lanjut*\n'+((d.tindak_lanjut||[]).map((t,i)=>(i+1)+'. '+t.tugas+' (PJ: '+t.penanggung_jawab+', tenggat: '+t.tenggat+')').join('\n')||'-');
+  return s+'\n\nNotulis: '+(m.notulis||'-')}
+function salin(){if(!lastNotulen)return;navigator.clipboard.writeText(teksPolos(lastNotulen)).then(()=>alert('Teks notulen disalin.'))}
+function bagikan(){if(!lastNotulen)return;const t=teksPolos(lastNotulen);if(navigator.share)navigator.share({title:lastNotulen.meta.judul,text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t))}
+function unduhDoc(){if(!lastNotulen)return;const h='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Times New Roman;font-size:12pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:4px;vertical-align:top}</style></head><body>'+html(lastNotulen)+'</body></html>';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+h],{type:'application/msword'}));a.download='Notulen-'+slug(lastNotulen.meta.judul)+'.doc';a.click()}
+
+/* ---------- riwayat ---------- */
+function ambil(){try{return JSON.parse(localStorage.getItem('ns_riwayat')||'[]')}catch(e){return[]}}
+function simpanRiwayat(n){const r=ambil();r.unshift(n);localStorage.setItem('ns_riwayat',JSON.stringify(r.slice(0,50)));
+  localStorage.setItem('ns_notulis',n.meta.notulis);localStorage.setItem('ns_pimpinan',n.meta.pimpinan);localStorage.setItem('ns_tempat',n.meta.tempat)}
+function renderRiwayat(){const r=ambil();$('riwayat').innerHTML=r.length?r.map((n,i)=>'<div class="item"><div><b>'+esc(n.meta.judul)+'</b><small>'+esc(tglIndo(n.meta.tanggal))+'</small></div><div><button class="btn sec" onclick="buka('+i+')">Buka</button> <button class="btn red" onclick="hapus('+i+')">🗑</button></div></div>').join(''):'<div class="card"><p style="color:var(--mut)">Belum ada riwayat.</p></div>'}
+function buka(i){lastNotulen=ambil()[i];render(lastNotulen);tab('hasil',document.querySelectorAll('nav button')[1])}
+function hapus(i){if(!confirm('Hapus notulen ini?'))return;const r=ambil();r.splice(i,1);localStorage.setItem('ns_riwayat',JSON.stringify(r));renderRiwayat()}
+
+loadSet();setMode(SR?1:2);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

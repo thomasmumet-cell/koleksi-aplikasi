@@ -10,6 +10,15 @@
 
 const APLIKASI = [
   {
+    nama: "Notulen Suara",
+    kategori: "Sekolah",
+    jenis: "AI Tool",
+    deskripsi: "Rekam suara rapat menjadi notulen otomatis: teks langsung saat bicara atau rekam audio lalu disusun Gemini (opsional) menjadi ringkasan, pembahasan, keputusan, dan tabel tindak lanjut. Bisa unggah rekaman, unduh Word, cetak PDF, bagikan ke WhatsApp, dan dipasang di Android (PWA, bisa dijadikan APK lewat PWABuilder). Kunci Gemini hanya disimpan di perangkat pengguna.",
+    tanggal: "2026-11-30",
+    tautan: "notulen-suara/",
+    status: "aktif"
+  },
+  {
     nama: "Monitoring Revitalisasi Lab",
     kategori: "Sekolah",
     jenis: "Apps Script",
