@@ -10,6 +10,15 @@
 
 const APLIKASI = [
   {
+    nama: "APBS Analitik",
+    kategori: "Keuangan",
+    jenis: "HTML",
+    deskripsi: "Analisis APBS/RKAS sekolah dari file Excel: temuan selisih jumlah, akun, sumber dana, tahun, dan pagu. Versi Ver_01 punya tombol Perbaiki per temuan, ekspor hasil perbaikan ke Excel (6 sheet), dan penyimpanan ke Google Sheet lewat Apps Script milik sendiri (alamat Web App diisi di tab Perbaikan).",
+    tanggal: "2026-12-02",
+    tautan: "apbs-analitik/",
+    status: "aktif"
+  },
+  {
     nama: "Notulen Suara",
     kategori: "Sekolah",
     jenis: "AI Tool",
