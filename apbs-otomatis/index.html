@@ -114,6 +114,7 @@ ul.msgs{margin:0;padding-left:20px}ul.msgs li{margin:3px 0}
     <p class="lead">Boleh lebih dari satu berkas sekaligus: <b>Word (.docx)</b>, <b>Excel (.xlsx, .xls, .csv)</b>, atau <b>PDF</b> yang berisi teks. Aplikasi mencari tabel dengan kolom uraian, volume, satuan, harga satuan, dan jumlah. Berkas tidak dikirim ke server mana pun — dibaca di peramban ini.</p>
     <div class="opts">
       <label>Sumber dana bawaan <select id="defSumber"></select></label>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tuPat" checked> Dana Tunas Unggul masuk kegiatan 5.3.3 dengan kode 5.1.02.02.001.00011 (seperti APBS 2027 sekolah)</label>
       <label>Kegiatan bawaan <select id="defKeg"></select></label>
       <span class="muted">Dipakai bila dokumen tidak menyebutkan sumber dana / kegiatan. Atur sebelum mengunggah (bisa diubah per berkas).</span>
     </div>
@@ -704,6 +705,11 @@ function extractBlocks(blocks, fileName, defaults, overrides) {
     }
   }
   usulanFlush(cur, ctx, defaults, fileName, all);
+  if (defaults.tuPattern !== false) for (const it of all) {
+    if (it.sumber !== 'TUNAS UNGGUL') continue;
+    if (!it.kode || it.kodeSugg) { it.kode = '5.1.02.02.001.00011'; it.kodeSugg = false; }
+    if (!it.kegiatan || it.kegSugg) { it.kegiatan = '5.3.3'; it.kegSugg = false; }
+  }
   return { items: all, notes };
 }
 
@@ -1596,7 +1602,7 @@ async function readDocFile(file) {
 
 async function addFiles(list) {
   for (const f of list) {
-    const rec = { id: ST.fid++, name: f.name, size: f.size, status: 'baca', defaults: { sumber: $('#defSumber').value, kegiatan: $('#defKeg').value }, blocks: null, count: 0, notes: [], error: '', kind: '' };
+    const rec = { id: ST.fid++, name: f.name, size: f.size, status: 'baca', defaults: { sumber: $('#defSumber').value, kegiatan: $('#defKeg').value, tuPattern: $('#tuPat').checked }, blocks: null, count: 0, notes: [], error: '', kind: '' };
     ST.files.push(rec); renderFiles();
     try {
       const r = await readDocFile(f);
@@ -1644,6 +1650,7 @@ function renderFiles() {
     ${f.notes.map(n => `<div class="note">⚠ ${esc(n)}</div>`).join('')}
     ${f.blocks ? `<div class="fopts"><label>Sumber dana bawaan <select data-fid="${f.id}" data-k="sumber">${srcOptions(f.defaults.sumber)}</select></label>
       <label>Kegiatan bawaan <select data-fid="${f.id}" data-k="kegiatan">${kegOptions(f.defaults.kegiatan, '— deteksi otomatis —')}</select></label>
+      <label style="flex-direction:row;align-items:center;gap:5px"><input type="checkbox" data-fid="${f.id}" data-k="tuPattern" ${f.defaults.tuPattern !== false ? 'checked' : ''}> Tunas Unggul → 5.3.3 / .00011</label>
       <span class="muted">Ubah lalu butir berkas ini dibaca ulang (perubahan manual pada butirnya akan hilang).</span></div>` : ''}
   </div>`).join('') || '<div class="empty">Belum ada berkas.</div>';
 }
@@ -1677,7 +1684,7 @@ function bindStep2() {
       else if (e.target.dataset.m === 'start') m.start = Math.max(1, +e.target.value || 1);
       renderFiles(); return;
     }
-    const id = e.target.dataset.fid; if (!id) return; const f = ST.files.find(x => x.id == id); f.defaults[e.target.dataset.k] = e.target.value; extractFile(f); renderFiles();
+    const id = e.target.dataset.fid; if (!id) return; const f = ST.files.find(x => x.id == id); f.defaults[e.target.dataset.k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; extractFile(f); renderFiles();
   });
   renderFiles();
 }
