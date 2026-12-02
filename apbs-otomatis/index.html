@@ -663,9 +663,14 @@ function usulanFlush(cur, ctx, defaults, fileName, out) {
 
 /* ---------- blok dokumen -> item ---------- */
 function extractBlocks(blocks, fileName, defaults, overrides) {
-  defaults = defaults || {};
+  defaults = Object.assign({}, defaults || {});
   const ctx = { kegiatan: '', sumber: '', kelompok: '', kode: '', lastHdr: null };
   const all = []; const notes = [];
+  if (!defaults.sumber) {
+    const head = blocks.map(b => b.type === 'text' ? b.text : (b.label || '')).join(' ');
+    if (/tunas\s*unggul/i.test(head)) { defaults.sumber = 'TUNAS UNGGUL'; notes.push('Sumber dana dikenali dari dokumen: TUNAS UNGGUL (ubah di pilihan "Sumber dana bawaan" bila keliru).'); }
+    else defaults.sumber = 'BOS';
+  }
   let usul = false, cur = null;
   for (let bi = 0; bi < blocks.length; bi++) {
     const b = blocks[bi];
@@ -1527,7 +1532,7 @@ function bindStep1() {
 
 /* ---------- langkah 2: unggah ---------- */
 const kegOptions = (sel, blank) => `<option value="">${blank || '— pilih kegiatan —'}</option>` + KEGIATAN.map(k => `<option value="${k.code}" ${sel === k.code ? 'selected' : ''} title="${esc(k.prog)}">${k.code} · ${esc(k.keg)}</option>`).join('');
-const srcOptions = sel => `<option value="">— tanpa —</option>` + SUMBER.map(s => `<option ${sel === s ? 'selected' : ''}>${s}</option>`).join('');
+const srcOptions = sel => `<option value="">— deteksi otomatis —</option>` + SUMBER.map(s => `<option ${sel === s ? 'selected' : ''}>${s}</option>`).join('');
 
 async function readDocFile(file) {
   const ext = (file.name.split('.').pop() || '').toLowerCase();
@@ -1662,7 +1667,7 @@ function bindStep2() {
   ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
   dz.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
   $('#defKeg').innerHTML = kegOptions('', '— deteksi otomatis —');
-  $('#defSumber').innerHTML = SUMBER.map(s => `<option>${s}</option>`).join('');
+  $('#defSumber').innerHTML = '<option value="">— deteksi otomatis dari dokumen —</option>' + SUMBER.map(s => `<option>${s}</option>`).join('');
   $('#fileList').addEventListener('click', e => {
     const go = e.target.dataset.mgo;
     if (go) {
@@ -1772,7 +1777,7 @@ function bindStep3() {
   };
   $('#acceptAll').onclick = () => { let n = 0; ST.items.forEach(i => { if (i.kodeSugg || i.kegSugg) { i.kodeSugg = false; i.kegSugg = false; n++; } }); toast(n + ' saran diterima sebagai final.', 'ok'); renderItems(); };
   $('#delSel').onclick = () => { if (!ST.sel.size) return; if (confirm('Hapus ' + ST.sel.size + ' butir terpilih?')) { ST.items = ST.items.filter(i => !ST.sel.has(i.id)); ST.sel.clear(); renderItems(); } };
-  $('#addItem').onclick = () => { ST.items.unshift({ id: ST.nid++, _f: 0, uraian: '', kelompok: '', v1: 1, v2: 1, satuan: '', harga: 0, jumlah: 0, kode: '', kegiatan: '', sumber: ST.files[0] ? ST.files[0].defaults.sumber : 'BOS', warn: [], file: 'input manual', sheet: '', include: true }); ST.filter = 'all'; $('#filter').value = 'all'; ST.page = 0; renderItems(); };
+  $('#addItem').onclick = () => { ST.items.unshift({ id: ST.nid++, _f: 0, uraian: '', kelompok: '', v1: 1, v2: 1, satuan: '', harga: 0, jumlah: 0, kode: '', kegiatan: '', sumber: (ST.files[0] && ST.files[0].defaults.sumber) || 'BOS', warn: [], file: 'input manual', sheet: '', include: true }); ST.filter = 'all'; $('#filter').value = 'all'; ST.page = 0; renderItems(); };
   $('#itemBody').addEventListener('change', e => {
     const tr = e.target.closest('tr'); if (!tr) return; const it = ST.items.find(x => x.id == tr.dataset.id); const f = e.target.dataset.f; if (!it || !f) return;
     if (f === 'sel') { e.target.checked ? ST.sel.add(it.id) : ST.sel.delete(it.id); $('#selCount').textContent = ST.sel.size ? ST.sel.size + ' dipilih' : ''; return; }
