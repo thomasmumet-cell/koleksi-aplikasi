@@ -10,6 +10,15 @@
 
 const APLIKASI = [
   {
+    nama: "APBS Otomatis",
+    kategori: "Keuangan",
+    jenis: "HTML",
+    deskripsi: "Mengubah dokumen anggaran Word (.docx), Excel (.xlsx/.csv), atau PDF berteks menjadi workbook APBS berformat DPA SP (sampul, persetujuan, DPA SP 1/5, DPA 5.1, Rekap Sumber Dana, rincian per kegiatan) dengan rumus. Kegiatan, kode rekening, dan sumber dana bisa diperiksa dan diubah sebelum diunduh. Pustaka dimuat dari internet.",
+    tanggal: "2026-12-02",
+    tautan: "apbs-otomatis/",
+    status: "aktif"
+  },
+  {
     nama: "APBS Analitik",
     kategori: "Keuangan",
     jenis: "HTML",
