@@ -90,8 +90,8 @@ input[type=number]{width:80px}
     </div>
     <div>
       <div class="upload">
-        <label class="btn" for="file" tabindex="0" id="pick">Unggah file APBS (.xlsx)</label>
-        <input type="file" id="file" accept=".xlsx,.xlsm">
+        <label class="btn" for="file" tabindex="0" id="pick">Unggah file APBS (.xlsx atau .docx)</label>
+        <input type="file" id="file" accept=".xlsx,.xlsm,.docx">
         <button class="btn ghost sm" id="loadSample" type="button">Tampilkan APBS 2027</button>
       </div>
       <div class="status" id="status"></div>
@@ -413,7 +413,77 @@ input[type=number]{width:80px}
     return { school, head, summary, income, programs, details, sheetNames: wb.sheetNames, readAt: new Date().toISOString() };
   }
 
-  G.APBSCore = { readWorkbook, extract };
+
+  // ---------- Dokumen Word (.docx): proposal anggaran jadi model APBS ----------
+  function docText(x) { return unesc(x.replace(/<w:br\s*\/>/g, '\n').replace(/<w:tab\s*\/>/g, ' ').replace(/<(?!w:t[ >])[^>]*>/g, '').replace(/<w:t[^>]*>/g, ''));}
+  async function readDocx(arrayBuffer) {
+    const z = readZipDir(new Uint8Array(arrayBuffer));
+    const xml = await zipText(z, 'word/document.xml');
+    if (!xml) throw new Error('File bukan dokumen Word (.docx) yang valid');
+    const body = (/<w:body>([\s\S]*)<\/w:body>/.exec(xml) || [0, xml])[1];
+    const blocks = [];
+    body.replace(/<w:tbl>[\s\S]*?<\/w:tbl>|<w:p[ >][\s\S]*?<\/w:p>/g, s => {
+      if (s.indexOf('<w:tbl>') === 0) {
+        const rows = (s.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || []).map(r => (r.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || []).map(c => docText(c).replace(/\s+/g, ' ').trim()));
+        blocks.push({ t: 'tbl', rows });
+      } else { const t = docText(s).replace(/[ \t]+/g, ' ').trim(); if (t) blocks.push({ t: 'p', text: t }); }
+    });
+    return blocks;
+  }
+  const rpNum = t => { const m = /Rp\s*([\d.,]+)/i.exec(t || ''); return m ? +m[1].replace(/[.,]/g, '') : null; };
+  const idNum = t => { const m = /^\s*(?:Rp)?\s*([\d.]+(?:,\d+)?)\s*$/i.exec(String(t || '')); return m ? parseFloat(m[1].replace(/\./g, '').replace(',', '.')) : null; };
+  function extractDoc(blocks) {
+    let school = null, totalDoc = null, bidang = null, amtPara = null, namePara = null;
+    const progs = [], details = [];
+    const first = blocks.find(b => b.t === 'p');
+    if (first) school = norm(first.text.split('\n')[0].replace(/["“”].*$/, '')) || null;
+    blocks.forEach(b => {
+      if (b.t === 'p') {
+        const t = b.text.replace(/\s+/g, ' ').trim();
+        let m;
+        if ((m = /^Total Anggaran\s*:?\s*Rp/i.exec(t))) { totalDoc = rpNum(t); return; }
+        if (/^[IVX]+\.\s+/.test(t)) { bidang = { code: String(progs.length + 1), name: t.replace(/^[IVX]+\.\s+/, '').replace(/^BIDANG\s+/i, '').replace(/\b(\w)(\w*)/g, (x, a, c) => a + c.toLowerCase()), amount: 0, kegiatan: [] }; progs.push(bidang); amtPara = null; namePara = null; return; }
+        if (/^Anggaran\s+Rp/i.test(t)) { if (bidang) bidang.amount = rpNum(t) || 0; return; }
+        if (/^Kegiatan\s+\d+$/i.test(t)) { namePara = null; amtPara = null; return; }
+        if (/^Rp\s*[\d.]+$/i.test(t)) { amtPara = rpNum(t); return; }
+        if (/^(REKAPITULASI|INDIKATOR|OUTPUT)/i.test(t)) { bidang = null; return; }
+        namePara = t; return;
+      }
+      const hdr = (b.rows[0] || []).map(c => c.toLowerCase());
+      if (!(hdr.some(c => /^uraian/.test(c)) && hdr.some(c => /^volume/.test(c)))) return;
+      const ci = re => hdr.findIndex(c => re.test(c));
+      const cu = ci(/^uraian/), cv = ci(/^volume/), ch = ci(/^harga/), cj = ci(/^jumlah/);
+      const idx = details.length + 1, sheet = 'Kegiatan ' + idx;
+      const modal = /sarana|prasarana|infrastruktur|laboratorium|peralatan|perangkat/i.test((bidang && bidang.name || '') + ' ' + (namePara || ''));
+      const acct = modal ? { code: '5.2.02', name: 'Belanja Modal Peralatan dan Mesin' } : { code: '5.1.02', name: 'Belanja Barang dan Jasa' };
+      const items = []; let tot = null;
+      b.rows.slice(1).forEach(r => {
+        const ur = r[cu] || '';
+        if (/^TOTAL$/i.test((r[0] || '').trim()) || /^TOTAL$/i.test(ur.trim())) { tot = r.map(rpNum).filter(x => x != null).pop() || null; return; }
+        const jml = idNum(r[cj]); if (!ur || jml == null) return;
+        const vm = /^\s*([\d.,]+)\s*(.*)$/.exec(r[cv] || '');
+        items.push({ sheet, ur: norm(ur), vol: vm ? parseFloat(vm[1].replace(/\./g, '').replace(',', '.')) : null, sat: vm && vm[2] ? norm(vm[2]) : null, harga: idNum(r[ch]), jml, src: 'Tunas Unggul', acctCode: acct.code, acctName: acct.name });
+      });
+      const sum = items.reduce((a, x) => a + x.jml, 0);
+      const declared = tot != null ? tot : (amtPara != null ? amtPara : (bidang && !bidang.kegiatan.length ? bidang.amount : null));
+      const kname = namePara || sheet;
+      const S = { sheet, meta: { Program: bidang ? bidang.name : '', Kegiatan: kname }, fund: { 'Tunas Unggul': sum }, tw: {}, years: [], errors: 0,
+        accounts: [{ code: acct.code, name: acct.name, amount: sum, items: items.length, sum }], items, subtotals: [], total: declared };
+      details.push(S);
+      if (bidang) bidang.kegiatan.push({ code: bidang.code + '.' + (bidang.kegiatan.length + 1), name: kname, amount: declared != null ? declared : sum });
+      amtPara = null; namePara = null;
+    });
+    if (!details.length) throw new Error('Tabel rincian belanja (kolom Uraian dan Volume) tidak ditemukan di dokumen.');
+    const sumAll = details.reduce((a, d) => a + d.items.reduce((x, i) => x + i.jml, 0), 0);
+    const modalSum = details.reduce((a, d) => a + (d.accounts[0].code === '5.2.02' ? d.accounts[0].sum : 0), 0);
+    const pend = totalDoc != null ? totalDoc : sumAll;
+    const summary = { pendapatan: pend, belanja: sumAll, operasi: sumAll - modalSum, pegawai: 0, barjas: sumAll - modalSum, modal: modalSum, modalMesin: modalSum, year: null, silpa: 0, apbn: 0, apbdProv: 0, apbdKota: 0, masyarakat: 0, lain: 0 };
+    const income = [{ label: 'Dana Tunas Unggul (dari dokumen)', cat: 'Tunas Unggul', vol: null, sat: null, harga: null, total: pend }];
+    progs.forEach(p => { if (!p.amount) p.amount = p.kegiatan.reduce((a, k) => a + k.amount, 0); });
+    return { school, head: null, summary, income, programs: progs.filter(p => p.kegiatan.length), details, sheetNames: details.map(d => d.sheet), readAt: new Date().toISOString(), __sumber: 'docx' };
+  }
+
+  G.APBSCore = { readWorkbook, extract, readDocx, extractDoc };
   if (typeof module !== 'undefined') module.exports = G.APBSCore;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -513,7 +583,7 @@ function analyze(m){
   const outs = details.map(d=>String(d.meta.Keluaran||'').trim()).filter(Boolean); const cnt = {}; outs.forEach(o=>cnt[o]=(cnt[o]||0)+1);
   const top = Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
   if(top && top[1] >= Math.max(3, details.length*0.5)) add('Administrasi','Indikator keluaran seragam', top[1]+' dari '+details.length+' kegiatan memakai keluaran yang sama: "'+top[0]+'". Indikator sebaiknya spesifik per kegiatan.', null, 'Semua DPK');
-  comp.forEach(c => { if(!c.ok) add('Penting','BOS melewati batas juknis: '+c.nama, c.nama+' '+pct(c.nilai,pagu.BOS)+' dari pagu BOS ('+c.batas+').', c.nilai, 'BOS'); else if(c.edge) add('Perlu dicek','BOS tepat di batas juknis: '+c.nama, c.nama+' '+pct(c.nilai,pagu.BOS)+' ('+c.batas+'). Bila pagu BOS berubah, alokasi ini harus ikut disesuaikan.', c.nilai, 'BOS'); });
+  comp.forEach(c => { if(!pagu.BOS) return; if(!c.ok) add('Penting','BOS melewati batas juknis: '+c.nama, c.nama+' '+pct(c.nilai,pagu.BOS)+' dari pagu BOS ('+c.batas+').', c.nilai, 'BOS'); else if(c.edge) add('Perlu dicek','BOS tepat di batas juknis: '+c.nama, c.nama+' '+pct(c.nilai,pagu.BOS)+' ('+c.batas+'). Bila pagu BOS berubah, alokasi ini harus ikut disesuaikan.', c.nilai, 'BOS'); });
   if(pagu.BOS && layananBOS/pagu.BOS > 0.5) add('Perlu dicek','BOS didominasi layanan dasar', pct(layananBOS,pagu.BOS)+' BOS ('+short(layananBOS)+') untuk keamanan, kebersihan, listrik, telepon, internet. Ruang BOS untuk mutu pembelajaran sempit.', layananBOS, 'BOS');
   const ord = {'Penting':0,'Perlu dicek':1,'Administrasi':2};
   F.sort((a,b)=>ord[a.lvl]-ord[b.lvl] || Math.abs(b.nilai||0)-Math.abs(a.nilai||0));
@@ -654,14 +724,17 @@ window.__go = t => { TAB=t; render(); window.scrollTo(0,0); };
 function load(model, fname){ model.__file = fname||null; BASE = clone(model); APPLIED = []; MODEL = clone(BASE); A = analyze(MODEL); INIT = A.findings.map(f=>({lvl:f.lvl,judul:f.judul,isi:f.isi,lok:f.lok,nilai:f.nilai,key:fkey(f)})); INIT_ALLOC = Object.assign({}, A.alloc); RFILTER={src:'',keg:'',q:'',sort:'jml'}; render(); }
 async function handleFile(f){
   if(!f) return;
-  if(!/\.xls[xm]$/i.test(f.name)){ $('#status').textContent='Pilih file berformat .xlsx'; return; }
+  if(/\.doc$/i.test(f.name)){ $('#status').textContent='File .doc lama belum bisa dibaca. Buka di Word, Simpan Sebagai Dokumen Word (.docx), lalu unggah lagi.'; return; }
+  if(!/\.(xls[xm]|docx)$/i.test(f.name)){ $('#status').textContent='Pilih file berformat .xlsx atau .docx'; return; }
+  const isDoc = /\.docx$/i.test(f.name);
   if(typeof DecompressionStream==='undefined'){ $('#status').textContent='Peramban ini belum mendukung pembacaan .xlsx. Pakai Chrome, Edge, Firefox, atau Safari versi terbaru.'; return; }
   $('#loading').classList.remove('hidden'); $('#loadMsg').textContent='Membuka '+f.name+'…'; $('#loadBar').style.width='2%';
   try{
     const buf = await f.arrayBuffer();
-    const wb = await APBSCore.readWorkbook(buf, (msg,p)=>{ $('#loadMsg').textContent=msg; $('#loadBar').style.width=Math.round(p*100)+'%'; });
-    const m = APBSCore.extract(wb);
-    if(!m.summary || !m.summary.pendapatan) throw new Error('Angka pendapatan di lembar DPA SP tidak terbaca.');
+    let m;
+    if(isDoc){ m = APBSCore.extractDoc(await APBSCore.readDocx(buf)); }
+    else { const wb = await APBSCore.readWorkbook(buf, (msg,p)=>{ $('#loadMsg').textContent=msg; $('#loadBar').style.width=Math.round(p*100)+'%'; }); m = APBSCore.extract(wb); }
+    if(!m.summary || !m.summary.pendapatan) throw new Error(isDoc ? 'Total anggaran di dokumen tidak terbaca.' : 'Angka pendapatan di lembar DPA SP tidak terbaca.');
     load(m, f.name); $('#status').textContent='Terbaca: '+f.name+' ('+(f.size/1048576).toFixed(1)+' MB)';
   }catch(e){ $('#status').textContent='Gagal membaca: '+e.message; }
   finally{ $('#loading').classList.add('hidden'); $('#file').value=''; }
