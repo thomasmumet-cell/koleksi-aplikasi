@@ -10,6 +10,15 @@
 
 const APLIKASI = [
   {
+    nama: "Nilai ASAS IPS Kelas 8",
+    kategori: "Penilaian",
+    jenis: "Apps Script",
+    deskripsi: "Landing page siswa melihat nilai ASAS IPS kelas 8 dengan kunci NIS dan nama, dengan panduan dan versi embed HTML tanpa iframe.",
+    tanggal: "2026-12-05",
+    tautan: "nilai-asas-ips/embed.html",
+    status: "aktif"
+  },
+  {
     nama: "Nilai ASAS IPA Kelas 9",
     kategori: "Penilaian",
     jenis: "Apps Script",

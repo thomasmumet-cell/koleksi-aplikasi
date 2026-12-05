@@ -1,0 +1,83 @@
+<div id="asas10" style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1f2937">
+<style>
+#asas10 *{box-sizing:border-box}
+#asas10 .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+#asas10 h2{margin:0 0 4px;font-size:20px;color:#0f3d7a}
+#asas10 .sub{margin:0 0 14px;font-size:13px;color:#6b7280}
+#asas10 label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+#asas10 input{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+#asas10 button{width:100%;margin-top:14px;padding:12px;border:0;border-radius:8px;background:#0f3d7a;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+#asas10 button:disabled{opacity:.6}
+#asas10 .err{margin-top:12px;padding:10px;border-radius:8px;background:#fef2f2;color:#b91c1c;font-size:14px}
+#asas10 .res{margin-top:14px;text-align:center}
+#asas10 .nm{font-weight:700;font-size:17px}
+#asas10 .meta{font-size:13px;color:#6b7280;margin-bottom:8px}
+#asas10 .skor{font-size:56px;font-weight:800;line-height:1.1}
+#asas10 .ok{color:#15803d}#asas10 .rem{color:#b45309}
+#asas10 .badge{display:inline-block;margin:6px 0;padding:5px 14px;border-radius:99px;font-weight:700;font-size:14px}
+#asas10 .badge.ok{background:#dcfce7}#asas10 .badge.rem{background:#fef3c7}
+#asas10 table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+#asas10 td{padding:6px 8px;border-bottom:1px solid #f1f5f9;text-align:left}
+#asas10 td:last-child{text-align:right;font-weight:600}
+#asas10 .info{margin-top:10px;padding:10px;border-radius:8px;background:#fffbeb;font-size:13px;text-align:left}
+#asas10 details{margin-top:14px;background:#eff6ff;border-radius:10px;padding:10px 14px;font-size:13px}
+#asas10 summary{cursor:pointer;font-weight:700;color:#0f3d7a}
+#asas10 ol{margin:8px 0 0 18px;padding:0}#asas10 li{margin:3px 0}
+#asas10 .foot{margin-top:12px;text-align:center;font-size:11px;color:#9ca3af}
+</style>
+<div class="card">
+<h2>Nilai ASAS IPS Kelas 8</h2>
+<p class="sub">SMP Negeri 10 Yogyakarta</p>
+<form id="a10f">
+<label for="a10nis">NIS</label>
+<input id="a10nis" inputmode="numeric" autocomplete="off" placeholder="Contoh: 8017">
+<label for="a10nama">Nama Lengkap</label>
+<input id="a10nama" autocomplete="off" placeholder="Sesuai data sekolah">
+<button type="submit" id="a10btn">Lihat Nilai</button>
+</form>
+<div id="a10out"></div>
+<details open>
+<summary>Cara melihat nilai</summary>
+<ol>
+<li>Ketik NIS kamu pada kolom NIS.</li>
+<li>Ketik nama lengkap sesuai data sekolah.</li>
+<li>Tekan tombol <b>Lihat Nilai</b>.</li>
+<li>Nilai hanya tampil untukmu; data tidak disimpan di halaman ini.</li>
+</ol>
+<p style="margin:8px 0 0"><b>Jika data tidak ditemukan:</b> periksa NIS dan penulisan nama (tanpa gelar/singkatan), lalu coba lagi. Bila tetap gagal, hubungi guru IPS.</p>
+</details>
+<div class="foot">Dikembangkan oleh Edy Thomas</div>
+</div>
+<script>
+(function(){
+var URL='https://script.google.com/macros/s/AKfycbwVM2R7kChA1G6bEmHsWX1SVM2C6C6De_f_zHU8JyVKyQDB9ckP3Urkb35Kqr1L1BRa/exec';
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function tampil(r){
+ var o=$('a10out');
+ if(!r||!r.ok){o.innerHTML='<div class="err">'+esc(r&&r.pesan||'Gagal memuat data.')+'</div>';return}
+ var lulus=String(r.ket).toUpperCase()==='BAIK';
+ var c=lulus?'ok':'rem';
+ o.innerHTML='<div class="res"><div class="nm">'+esc(r.nama)+'</div><div class="meta">NIS '+esc(r.nis)+' &middot; Kelas '+esc(r.kelas)+'</div>'
+ +'<div class="skor '+c+'">'+esc(r.nilai)+'</div><div class="meta">KKM '+esc(r.kkm)+'</div>'
+ +'<span class="badge '+c+'">'+esc(r.ket)+'</span>'
+ +'<table><tr><td>Benar</td><td>'+esc(r.benar)+'</td></tr><tr><td>Salah</td><td>'+esc(r.salah)+'</td></tr><tr><td>Kosong</td><td>'+esc(r.kosong)+'</td></tr>'
+ +'<tr><td>Skor PG</td><td>'+esc(r.pg)+'</td></tr><tr><td>Skor MCMA</td><td>'+esc(r.mcma)+'</td></tr><tr><td>Skor Benar/Salah</td><td>'+esc(r.bs)+'</td></tr></table>'
+ +(!lulus&&r.info?'<div class="info">'+esc(r.info)+'</div>':'')+'</div>';
+}
+$('a10f').addEventListener('submit',function(e){
+ e.preventDefault();
+ var nis=$('a10nis').value.trim(),nama=$('a10nama').value.trim();
+ if(!nis||!nama){$('a10out').innerHTML='<div class="err">Isi NIS dan nama terlebih dahulu.</div>';return}
+ var b=$('a10btn');b.disabled=true;b.textContent='Mencari...';$('a10out').innerHTML='';
+ var cb='a10cb'+Date.now(),s=document.createElement('script'),done=false;
+ function fin(){b.disabled=false;b.textContent='Lihat Nilai';if(s.parentNode)s.parentNode.removeChild(s);try{delete window[cb]}catch(x){window[cb]=undefined}}
+ window[cb]=function(r){done=true;fin();tampil(r)};
+ s.onerror=function(){if(!done){fin();$('a10out').innerHTML='<div class="err">Gagal terhubung. Coba lagi sebentar lagi.</div>'}};
+ setTimeout(function(){if(!done){fin();$('a10out').innerHTML='<div class="err">Server lambat. Coba lagi.</div>'}},25000);
+ s.src=URL+'?nis='+encodeURIComponent(nis)+'&nama='+encodeURIComponent(nama)+'&callback='+cb;
+ document.body.appendChild(s);
+});
+})();
+</script>
+</div>
