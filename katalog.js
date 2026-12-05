@@ -10,6 +10,15 @@
 
 const APLIKASI = [
   {
+    nama: "Nilai ASAS IPA Kelas 9",
+    kategori: "Penilaian",
+    jenis: "Apps Script",
+    deskripsi: "Landing page siswa melihat nilai ASAS IPA kelas 9 dengan kunci NIS dan nama, lengkap dengan panduan, info remedial, dan versi embed HTML tanpa iframe untuk web sekolah.",
+    tanggal: "2026-12-05",
+    tautan: "nilai-asas-ipa/embed.html",
+    status: "aktif"
+  },
+  {
     nama: "APBS Otomatis",
     kategori: "Keuangan",
     jenis: "HTML",
